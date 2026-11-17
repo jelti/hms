@@ -987,8 +987,9 @@ function renderMigBanner(){
 function renderForm(){
   const e = entries[activeDate] || emptyEntry(activeDate);
   const al = e.allegement || {oui:null,moment:'',facteurs:'',avant:null,apres:null};
-  const s = e.social || {oui:null,duree:'',qualite:null,avant:null,apres:null};
-
+  const p = e.piliers || {
+    jogging:null, jogging_duree:'', chaleur:null, chaleur_duree:'', chaleur_type:''
+  };
   const aiDiff = al.avant != null && al.apres != null ? al.apres - al.avant : null;
   const aiTxt = aiDiff===null ? '' : aiDiff<0 ? '↓ amélioration de '+Math.abs(aiDiff)+' point'+(Math.abs(aiDiff)>1?'s':'')
     : aiDiff>0 ? '↑ aggravation de '+aiDiff+' point'+(aiDiff>1?'s':'') : '→ pas de changement';
@@ -996,17 +997,12 @@ function renderForm(){
   const aiBg  = aiDiff===null ? '#f5f5f5' : aiDiff<0 ? '#edfbf3' : aiDiff>0 ? '#fdf0f0' : '#f5f5f5';
   const aiBc  = aiDiff===null ? 'var(--border)' : aiDiff<0 ? 'var(--green)' : aiDiff>0 ? 'var(--red)' : 'var(--border)';
 
-  const si = s.oui && s.avant!=null && s.apres!=null ? s.apres - s.avant : null;
-  const siTxt = si===null ? '' : si<0 ? '↓ amélioration de '+Math.abs(si)+' point'+(Math.abs(si)>1?'s':'')
-    : si>0 ? '↑ aggravation de '+si+' point'+(si>1?'s':'') : '→ pas de changement';
-  const siCol = si===null ? '' : si<0 ? 'var(--green)' : si>0 ? 'var(--red)' : 'var(--mid)';
-  const siBg = si===null ? '#f5f5f5' : si<0 ? '#edfbf3' : si>0 ? '#fdf0f0' : '#f5f5f5';
-  const siBc = si===null ? 'var(--border)' : si<0 ? 'var(--green)' : si>0 ? 'var(--red)' : 'var(--border)';
-
-  const asisN = parseFloat(e.heures_assis);
+  const balancingExercises = [
+    {id:'renforcement_bas', label:'Renforcement bas du corps'},
+    {id:'renforcement_haut', label:'Renforcement haut du corps'}
+  ];
 
   let html = `
-  ${renderMigBanner()}
   <div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--border2);letter-spacing:1px;margin:12px 0 4px">${frDate(activeDate).toUpperCase()}</div>
 
   <div class="div"><span class="div-lbl" style="color:var(--red)">⚡ Spasmes</span><div class="div-line"></div></div>
@@ -1016,14 +1012,9 @@ function renderForm(){
     return `<div class="mb16"><div class="slbl">${lbl}</div>${scoreButtons([0,1,2,3,4,5],e.spasmes[k],'spasmes.'+k,'var(--red)')}</div>`;
   }).join('')}
 
-  <div class="mb16">
-    <div class="slbl">🗣️ Intensité de parole</div>
-    ${scoreButtons([0,1,2,3,4,5], e.parole_intensite, 'parole_intensite', 'var(--orange)')}
-    <div class="anchor-hint">0 = silencieux · 3 = journée normale · 5 = beaucoup parlé</div>
-  </div>
-
+  <div class="div"><span class="div-lbl" style="color:var(--green)">🌿 Allègement</span><div class="div-line"></div></div>
   <div class="mb10">
-    <div class="slbl">Allégement aujourd'hui ?</div>
+    <div class="slbl">Allègement aujourd'hui ?</div>
     <div class="tbtns mb10">
       <button class="tbtn${al.oui===true?' on':''}"
         data-path="allegement.oui" data-val="true" data-color="var(--green)"
@@ -1035,8 +1026,8 @@ function renderForm(){
         onclick="setVal('allegement.oui',${al.oui===false?'null':'false'})">Non</button>
     </div>
     <div id="allegement-fields" style="display:${al.oui===true?'flex':'none'};flex-direction:column;gap:10px">
-      <input placeholder="Moment" value="${al.moment||''}" oninput="setVal('allegement.moment',this.value)">
-      <input placeholder="Facteurs suspectés" value="${al.facteurs||''}" oninput="setVal('allegement.facteurs',this.value)">
+      <input placeholder="Moment de l'allègement" value="${al.moment||''}" oninput="setVal('allegement.moment',this.value)">
+      <input placeholder="Facteurs / activités associés" value="${al.facteurs||''}" oninput="setVal('allegement.facteurs',this.value)">
       <div class="alleg-card">
         <div class="ctitle">📊 IMPACT SUR LES SPASMES</div>
         <div style="display:flex;gap:12px">
@@ -1050,124 +1041,32 @@ function renderForm(){
     </div>
   </div>
 
-  ${renderPillars(e)}
-
-  <div class="div"><span class="div-lbl" style="color:var(--accent)">🔓 Positions de décharge</span><div class="div-line"></div></div>
-  <div class="anchor-hint" style="margin-bottom:8px">Positions trouvées intuitivement — où, quand, ce que ça libère</div>
-  <textarea rows="3" placeholder="Ex: debout, tête vers arrière-gauche → étirement omoplate..." oninput="setVal('positions_decharge',this.value)">${e.positions_decharge||''}</textarea>
-
-  <div class="div"><span class="div-lbl" style="color:#7f8c8d">🪑 Sédentarité</span><div class="div-line"></div></div>
-  <div class="card">
-    <div class="slbl" style="margin-bottom:10px">Heures assis au bureau</div>
-    <div style="display:flex;gap:8px;align-items:center">
-      <div class="f1"><input placeholder="ex: 3, 5.5, 8" value="${e.heures_assis||''}" oninput="setVal('heures_assis',this.value)"></div>
-      <div id="assis-badge" style="padding:8px 14px;border-radius:8px;font-family:'DM Mono',monospace;font-size:13px;font-weight:700;white-space:nowrap;display:${!isNaN(asisN)&&e.heures_assis?'':'none'};color:${assisC(e.heures_assis)};background:${assisBg(e.heures_assis)||'transparent'}">${!isNaN(asisN)&&e.heures_assis?asisN+'h '+(asisN<=2?'✓':asisN<=5?'⚠':'⚠⚠'):''}</div>
+  <div class="div"><span class="div-lbl" style="color:var(--teal)">🏃 Activité physique</span><div class="div-line"></div></div>
+  <div class="pillar${p.jogging===true?' done':''}" id="pillar-jogging">
+    <div class="pillar-head"><span class="pillar-icon">🏃</span><span class="pillar-name">Jogging</span></div>
+    ${pillarToggle('piliers.jogging', p.jogging)}
+    <div class="pillar-fields${p.jogging===true?' show':''}" id="pillar-jogging-fields">
+      <input placeholder="Durée (minutes)" value="${p.jogging_duree||''}" oninput="setVal('piliers.jogging_duree',this.value)">
     </div>
   </div>
 
-  <div class="div"><span class="div-lbl" style="color:var(--green)">🌿 Wellness</span><div class="div-line"></div></div>
-  <div class="mb16"><div class="slbl">Stress</div>${scoreButtons([0,1,2,3,4,5],e.wellness.stress,'wellness.stress','var(--red)')}</div>
-  <div class="mb16"><div class="slbl">Énergie</div>${scoreButtons([0,1,2,3,4,5],e.wellness.energie,'wellness.energie','var(--green)')}</div>
-  <div class="mb10"><div class="slbl">Humeur</div><div class="tbtns">${toggleButtons(['Bonne','Neutre','Difficile'],e.humeur,'humeur','var(--accent)')}</div></div>
-
-  <div class="div"><span class="div-lbl" style="color:var(--faint)">📝 Notes libres</span><div class="div-line"></div></div>
-  <textarea rows="4" placeholder="Notes du jour..." oninput="setVal('notes',this.value)">${e.notes||''}</textarea>
-
-  <div style="margin-top:30px">
-    <button class="legacy-toggle${legacyOpen?' open':''}" id="legacy-toggle" onclick="toggleLegacy()">
-      📚 Anciens programmes (renforcement, étirements...) <span class="arrow">▾</span>
-    </button>
-    <div class="legacy-content${legacyOpen?' show':''}" id="legacy-content">
-
-      <div class="div"><span class="div-lbl" style="color:var(--purple)">🦴 Posture & Tension</span><div class="div-line"></div></div>
-      ${['trapeze:Trapèze gauche','nuque:Nuque / cou gauche','machoire:Mâchoire gauche','pommette:Pommette gauche'].map(f=>{
-        const[k,lbl]=f.split(':');
-        return `<div class="mb16"><div class="slbl">${lbl}</div>${scoreButtons([0,1,2,3,4,5],e.posture[k],'posture.'+k,'var(--purple)')}</div>`;
-      }).join('')}
-      <div class="mb14"><div class="slbl">Langue au palais</div><div class="tbtns">${toggleButtons(['Oui','Non','Mixte'],e.langue,'langue','var(--purple)')}</div></div>
-      <div class="mb10"><div class="slbl">Respiration</div><div class="tbtns">${toggleButtons(['Nasale','Orale','Mixte'],e.respiration,'respiration','var(--blue)')}</div></div>
-
-      <div class="div"><span class="div-lbl" style="color:var(--green)">🏃 Sport détaillé</span><div class="div-line"></div></div>
-      <div class="card">
-        <div class="ctitle">🚶 MARCHE</div>
-        <div class="r2">
-          <div class="f1"><input placeholder="Durée (min)" value="${e.sport.marche.duree||''}" oninput="setVal('sport.marche.duree',this.value)"></div>
-          <div class="tbtns">${['L','M','I'].map(i=>`<button class="tbtn${e.sport.marche.intensite===i?' on':''}"
-            data-path="sport.marche.intensite" data-val="${i}" data-color="var(--accent)"
-            style="${e.sport.marche.intensite===i?'background:var(--accent);border-color:var(--accent)':''}"
-            onclick="setVal('sport.marche.intensite','${e.sport.marche.intensite===i?'':i}')">${i}</button>`).join('')}</div>
-        </div>
-        <div class="r2">
-          <div class="f1"><input placeholder="Avant /5" value="${e.sport.marche.avant||''}" oninput="setVal('sport.marche.avant',this.value)"></div>
-          <div class="f1"><input placeholder="Après /5" value="${e.sport.marche.apres||''}" oninput="setVal('sport.marche.apres',this.value)"></div>
-        </div>
+  <div class="pillar${p.chaleur===true?' done':''}" id="pillar-chaleur">
+    <div class="pillar-head"><span class="pillar-icon">🔥</span><span class="pillar-name">Chaleur</span></div>
+    ${pillarToggle('piliers.chaleur', p.chaleur)}
+    <div class="pillar-fields${p.chaleur===true?' show':''}" id="pillar-chaleur-fields">
+      <div class="r2">
+        <div class="f1"><input placeholder="Type (bain, hammam...)" value="${p.chaleur_type||''}" oninput="setVal('piliers.chaleur_type',this.value)"></div>
+        <div class="f1"><input placeholder="Durée (min)" value="${p.chaleur_duree||''}" oninput="setVal('piliers.chaleur_duree',this.value)"></div>
       </div>
-      <div class="card">
-        <div class="ctitle">🏃 JOGGING (détail avant/après)</div>
-        <div class="r2">
-          <div class="f1"><input placeholder="Durée (min)" value="${e.sport.jogging.duree||''}" oninput="setVal('sport.jogging.duree',this.value)"></div>
-          <div class="tbtns">${['L','M','I'].map(i=>`<button class="tbtn${e.sport.jogging.intensite===i?' on':''}"
-            data-path="sport.jogging.intensite" data-val="${i}" data-color="var(--accent)"
-            style="${e.sport.jogging.intensite===i?'background:var(--accent);border-color:var(--accent)':''}"
-            onclick="setVal('sport.jogging.intensite','${e.sport.jogging.intensite===i?'':i}')">${i}</button>`).join('')}</div>
-        </div>
-        <div class="r2">
-          <div class="f1"><input placeholder="Avant /5" value="${e.sport.jogging.avant||''}" oninput="setVal('sport.jogging.avant',this.value)"></div>
-          <div class="f1"><input placeholder="Après /5" value="${e.sport.jogging.apres||''}" oninput="setVal('sport.jogging.apres',this.value)"></div>
-        </div>
-        <input placeholder="Délai soulagement (min)" value="${e.sport.jogging.delai||''}" oninput="setVal('sport.jogging.delai',this.value)">
-      </div>
-
-      <div class="div"><span class="div-lbl" style="color:var(--blue)">💪 Programmes d'exercices</span><div class="div-line"></div></div>
-      <div class="anchor-hint" style="margin-bottom:10px">Maintenu en mémoire — peu utilisé en phase actuelle (post-décharge)</div>
-      ${renderExerciseSections(e.exercices)}
-
-      <div class="div"><span class="div-lbl" style="color:var(--teal)">👥 Contact amis (détail)</span><div class="div-line"></div></div>
-      <div class="mb14">
-        <div class="slbl">Contact aujourd'hui ?</div>
-        <div class="tbtns">
-          <button class="tbtn${s.oui===true?' on':''}"
-            data-path="social.oui" data-val="true" data-color="var(--teal)"
-            style="${s.oui===true?'background:var(--teal);border-color:var(--teal)':''}"
-            onclick="setVal('social.oui',${s.oui===true?'null':'true'})">Oui ✓</button>
-          <button class="tbtn${s.oui===false?' on':''}"
-            data-path="social.oui" data-val="false" data-color="var(--mid)"
-            style="${s.oui===false?'background:var(--mid);border-color:var(--mid)':''}"
-            onclick="setVal('social.oui',${s.oui===false?'null':'false'})">Non</button>
-        </div>
-      </div>
-      <div id="social-fields" style="display:${s.oui===true?'block':'none'}">
-        <div class="scard">
-          <div class="mb14"><div class="slbl">Durée</div><input placeholder="ex: 1h, 30min" value="${s.duree||''}" oninput="setVal('social.duree',this.value)"></div>
-          <div class="mb14"><div class="slbl">Qualité de l'interaction</div>${scoreButtons([0,1,2,3,4,5],s.qualite,'social.qualite','var(--teal)')}</div>
-          <div class="slbl">Impact sur les spasmes</div>
-          <div style="display:flex;gap:12px">
-            <div class="f1"><div class="sublbl">AVANT</div>${scoreButtons([0,1,2,3,4,5],s.avant,'social.avant','var(--red)')}</div>
-            <div class="f1"><div class="sublbl">APRÈS</div>${scoreButtons([0,1,2,3,4,5],s.apres,'social.apres','var(--red)')}</div>
-          </div>
-          <div id="social-impact" class="imp-res" style="display:${si!==null?'':'none'};background:${siBg};border:1px solid ${siBc}">
-            <span style="color:${siCol}">${siTxt}</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="div"><span class="div-lbl" style="color:var(--green)">🌙 Sommeil détaillé</span><div class="div-line"></div></div>
-      ${[['sommeil_qualite','Qualité sommeil','var(--green)'],['bienetre','Bien-être global','var(--green)']].map(([k,lbl,col])=>`
-        <div class="mb16"><div class="slbl">${lbl}</div>${scoreButtons([0,1,2,3,4,5],e.wellness[k],'wellness.'+k,col)}</div>
-      `).join('')}
-      <div class="card mb14">
-        <div class="ctitle">🌙 SCORE SOMMEIL /10</div>
-        <div class="slbl" style="margin-bottom:10px">Score global de la nuit</div>
-        ${scoreButtons10(e.sommeil_score,'sommeil_score','var(--green)')}
-        ${e.sommeil_score!=null?`<div style="margin-top:10px;font-family:'DM Mono',monospace;font-size:11px;color:${sommeilScoreC(e.sommeil_score)}">${e.sommeil_score>=8?'✓ Bonne nuit':e.sommeil_score>=5?'⚠ Nuit correcte':'✗ Mauvaise nuit'}</div>`:''}
-      </div>
-      <div class="r2 mb14">
-        <div class="f1"><input placeholder="Hydratation (litres)" value="${e.hydratation||''}" oninput="setVal('hydratation',this.value)"></div>
-        <div class="f1"><input placeholder="Magnésium" value="${e.magnesium||''}" oninput="setVal('magnesium',this.value)"></div>
-      </div>
-
     </div>
   </div>
+
+  <div class="div"><span class="div-lbl" style="color:var(--purple)">⚖️ Rééquilibrage</span><div class="div-line"></div></div>
+  <div class="anchor-hint" style="margin-bottom:10px">Cocher les exercices réalisés aujourd'hui</div>
+  ${balancingExercises.map(it => exerciseRow(it, e.exercices)).join('')}
+
+  <div class="div"><span class="div-lbl" style="color:var(--faint)">📝 Note</span><div class="div-line"></div></div>
+  <textarea rows="4" placeholder="Note de la journée..." oninput="setVal('notes',this.value)">${e.notes||''}</textarea>
   `;
 
   document.getElementById('form-view').innerHTML = html;
@@ -1180,42 +1079,27 @@ function renderHistory(){
   dates.forEach(date=>{
     const e=entries[date];
     const a=avg(e);if(a===null)return;
-    const totalDone = e.exercices ? e.exercices.length : 0;
-    const soc=e.social||{};
-    const si=soc.oui&&soc.avant!=null&&soc.apres!=null?soc.apres-soc.avant:null;
     const al=e.allegement||{};
-    const aiDiff=al.oui&&al.avant!=null&&al.apres!=null?al.apres-al.avant:null;
-    const p = e.piliers || {};
-    const pillarsDone = [
-      p.respiration_ventrale !== null && p.respiration_ventrale >= 3,
-      p.relachement_allonge === true,
-      p.chaleur === true,
-      p.jogging === true,
-      e.reveil_spasme === false,
-      p.social === true,
-      p.massage === true,
-    ].filter(Boolean).length;
-    const hasInferred = e._inferred && Object.keys(e._inferred).length > 0;
+    const aiDiff=al.avant!=null&&al.apres!=null?al.apres-al.avant:null;
+    const p=e.piliers||{};
+    const doneExercises=(e.exercices||[]).filter(x=>['renforcement_bas','renforcement_haut'].includes(x));
 
     html+=`<div class="hcard" onclick="selectDate('${date}');switchTab('form')">
       <div class="htop">
-        <div class="hdate">${frDate(date).toUpperCase()}${hasInferred?' <span class="inferred-badge">inféré</span>':''}</div>
+        <div class="hdate">${frDate(date).toUpperCase()}</div>
         <div class="hscore" style="background:${sc(parseFloat(a))}">${a}</div>
       </div>
       <div class="badges">
-        ${e.reveil_spasme===false?`<span class="badge" style="background:#edfbf3;color:var(--green)">🌅 calme</span>`:e.reveil_spasme===true?`<span class="badge" style="background:#fdf0f0;color:var(--red)">🌅 spasme</span>`:''}
-        ${pillarsDone>0?`<span class="badge" style="background:var(--accent-l);color:var(--accent)">🌟 ${pillarsDone}/7</span>`:''}
-        ${p.jogging===true&&p.jogging_duree?`<span class="badge" style="background:#edfbf3;color:var(--green)">🏃 ${p.jogging_duree}min</span>`:e.sport&&e.sport.jogging&&e.sport.jogging.duree?`<span class="badge" style="background:#edfbf3;color:var(--green)">🏃 ${e.sport.jogging.duree}min</span>`:''}
-        ${p.chaleur===true?`<span class="badge" style="background:#fff8ec;color:var(--accent)">🔥${p.chaleur_type?' '+p.chaleur_type:''}</span>`:''}
-        ${p.relachement_allonge===true?`<span class="badge" style="background:#f0faf8;color:var(--teal)">🛋️ relâch.</span>`:''}
-        ${p.massage===true?`<span class="badge" style="background:#f5ead8;color:var(--accent)">💆${p.massage_zone?' '+p.massage_zone:''}</span>`:''}
-        ${p.social===true?`<span class="badge" style="background:#f0faf8;color:var(--teal)">👥${p.social_type?' '+p.social_type:''}</span>`:''}
-        ${e.parole_intensite!=null?`<span class="badge" style="background:#fef9ec;color:var(--orange)">🗣️ ${e.parole_intensite}/5</span>`:''}
-        ${e.sommeil_eveil?`<span class="badge" style="background:#f0faf8;color:var(--teal)">🌙⏱ ${e.sommeil_eveil}</span>`:''}
-        ${e.heures_assis?`<span class="badge" style="background:${assisBg(e.heures_assis)};color:${assisC(e.heures_assis)}">🪑 ${e.heures_assis}h</span>`:''}
-        ${al.oui?`<span class="badge" style="background:#edfbf3;color:var(--green)">✓ allégement${aiDiff!==null?(aiDiff<0?' ↓'+Math.abs(aiDiff):aiDiff>0?' ↑'+aiDiff:' →'):''}</span>`:''}
-        ${e.wellness&&e.wellness.stress!=null?`<span class="badge" style="background:${e.wellness.stress<=2?'#edfbf3':'#fdf0f0'};color:${e.wellness.stress<=2?'var(--green)':'var(--red)'}">stress ${e.wellness.stress}/5</span>`:''}
+        <span class="badge" style="background:#fdf0f0;color:var(--red)">Intensité ${e.spasmes.intensite??'—'}/5</span>
+        <span class="badge" style="background:#fdf0f0;color:var(--red)">Fréquence ${e.spasmes.frequence??'—'}/5</span>
+        <span class="badge" style="background:#fdf0f0;color:var(--red)">Gêne ${e.spasmes.gene??'—'}/5</span>
+        ${al.oui===true?`<span class="badge" style="background:#edfbf3;color:var(--green)">✓ allègement${aiDiff!==null?(aiDiff<0?' ↓'+Math.abs(aiDiff):aiDiff>0?' ↑'+aiDiff:' →'):''}</span>`:al.oui===false?`<span class="badge" style="background:#f5f5f5;color:var(--mid)">Pas d'allègement</span>`:''}
+        ${p.jogging===true?`<span class="badge" style="background:#f0faf8;color:var(--teal)">🏃 Jogging${p.jogging_duree?' · '+p.jogging_duree+' min':''}</span>`:''}
+        ${p.chaleur===true?`<span class="badge" style="background:#fff8ec;color:var(--accent)">🔥 Chaleur${p.chaleur_type?' · '+p.chaleur_type:''}</span>`:''}
+        ${doneExercises.map(x=>`<span class="badge" style="background:#f5f0fb;color:var(--purple)">${x==='renforcement_bas'?'Renforcement bas':'Renforcement haut'}</span>`).join('')}
       </div>
+      ${al.moment?`<div class="hnotes">Moment : ${al.moment}</div>`:''}
+      ${al.facteurs?`<div class="hnotes">Facteurs : ${al.facteurs}</div>`:''}
       ${e.notes?`<div class="hnotes">${e.notes}</div>`:''}
     </div>`;
   });
