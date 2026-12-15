@@ -1069,6 +1069,9 @@ function renderForm(){
   <div class="div"><span class="div-lbl" style="color:var(--teal)">📖 Lecture Coran</span><div class="div-line"></div></div>
   ${exerciseRow({id:'lecture_coran', label:'Lecture Coran'}, e.exercices)}
 
+  <div class="div"><span class="div-lbl" style="color:var(--blue)">💊 Magnésium</span><div class="div-line"></div></div>
+  ${exerciseRow({id:'magnesium', label:'Prise de magnésium'}, e.exercices)}
+
   <div class="div"><span class="div-lbl" style="color:var(--faint)">📝 Note</span><div class="div-line"></div></div>
   <textarea rows="4" placeholder="Note de la journée..." oninput="setVal('notes',this.value)">${e.notes||''}</textarea>
   `;
@@ -1101,6 +1104,7 @@ function renderHistory(){
         ${p.jogging===true?`<span class="badge" style="background:#f0faf8;color:var(--teal)">🏃 Jogging${p.jogging_duree?' · '+p.jogging_duree+' min':''}</span>`:''}
         ${p.chaleur===true?`<span class="badge" style="background:#fff8ec;color:var(--accent)">🔥 Chaleur${p.chaleur_type?' · '+p.chaleur_type:''}</span>`:''}
         ${(e.exercices||[]).includes('mini_spasme_jambes')?`<span class="badge" style="background:#fdf0f0;color:var(--red)">⚡ Mini spasme jambes/boules</span>`:''}
+        ${(e.exercices||[]).includes('magnesium')?`<span class="badge" style="background:#eaf2f8;color:var(--blue)">💊 Magnésium</span>`:''}
         ${(e.exercices||[]).includes('lecture_coran')?`<span class="badge" style="background:#f0faf8;color:var(--teal)">📖 Lecture Coran</span>`:''}
         ${doneExercises.map(x=>`<span class="badge" style="background:#f5f0fb;color:var(--purple)">${x==='renforcement_bas'?'Renforcement bas':'Renforcement haut'}</span>`).join('')}
       </div>
